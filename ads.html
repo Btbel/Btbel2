@@ -5,8 +5,186 @@
   <title>Объявления — Btbel Auto</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js"></script>
+  <style>
+    .ad-card {
+      background-color: rgba(26, 26, 26, 0.88);
+      border: 1px solid #333333;
+      padding: 20px;
+      margin-bottom: 20px;
+      cursor: pointer;
+      /* из интернета, (выстраивает фото, текст и кнопку в одну длинную строку) */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .ad-card:hover {
+      border-color: #FFFFFF;
+      background-color: rgba(36, 36, 36, 0.92);
+    }
+
+    .ad-photo {
+      width: 240px;
+      height: 160px;
+      object-fit: cover;
+      border: 1px solid #444444;
+      flex-shrink: 0;
+    }
+
+    .ad-info {
+      flex-grow: 1;
+    }
+
+    .ad-info h3 {
+      font-size: 22px;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    .ad-specs {
+      font-size: 15px;
+      color: #CCCCCC;
+      margin-bottom: 8px;
+    }
+
+    .ad-hint {
+      font-size: 13px;
+      color: #888888;
+    }
+
+    .ad-right {
+      text-align: right;
+      min-width: 170px;
+      flex-shrink: 0;
+    }
+
+    .ad-price {
+      font-size: 22px;
+      font-weight: bold;
+      color: #FFFFFF;
+      margin-bottom: 12px;
+    }
+
+    .ad-price.red {
+      color: #FF3333;
+      font-size: 18px;
+    }
+
+    .ad-right .call-btn {
+      margin-top: 0px;
+      padding: 10px 22px;
+    }
+
+    /* Окно подробного просмотра авто */
+    #car-modal-bg {
+      display: none;
+      position: fixed;
+      top: 0px;
+      left: 0px;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.85);
+      z-index: 9000;
+      overflow-y: auto;
+    }
+
+    #car-modal {
+      position: relative;
+      width: 760px;
+      max-width: 92%;
+      margin: 4vh auto;
+      background-color: #1A1A1A;
+      border: 1px solid #555555;
+      padding: 25px;
+      color: #FFFFFF;
+    }
+
+    #car-close {
+      position: absolute;
+      top: 12px;
+      right: 18px;
+      font-size: 28px;
+      color: #AAAAAA;
+      cursor: pointer;
+    }
+
+    #car-close:hover {
+      color: #FFFFFF;
+    }
+
+    #car-viewer {
+      position: relative;
+      text-align: center;
+      background-color: #111111;
+      border: 1px solid #333333;
+      margin: 15px 0;
+    }
+
+    #car-viewer img, #car-viewer video {
+      max-width: 100%;
+      max-height: 420px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background-color: rgba(0, 0, 0, 0.65);
+      color: #FFFFFF;
+      border: 1px solid #555555;
+      font-size: 22px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    .nav-arrow:hover {
+      background-color: #FFFFFF;
+      color: #111111;
+    }
+
+    #prev-btn { left: 10px; }
+    #next-btn { right: 10px; }
+
+    #car-thumbs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 15px;
+    }
+
+    .thumb-item {
+      width: 75px;
+      height: 55px;
+      object-fit: cover;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      background-color: #222222;
+      color: #FFFFFF;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-item.active {
+      border-color: #FFFFFF;
+    }
+
+    #car-desc {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #DDDDDD;
+      margin-top: 10px;
+    }
+  </style>
 </head>
-<body onload="initPage();">
+<body onload="initPage(); renderAds();">
 
   <video id="bg-video" autoplay loop muted playsinline>
     <source src="fonbt.webm" type='video/webm; codecs="vp8, vorbis"'>
@@ -14,6 +192,7 @@
 
   <div id="overlay"></div>
 
+  <!-- Реклама УАЗ -->
   <div id="ad-modal-bg">
     <div id="ad-modal">
       <span id="ad-close" onclick="closeAd()">&times;</span>
@@ -23,6 +202,29 @@
       <p id="ad-mileage"></p>
       <div id="ad-price"></div>
       <a href="contacts.html" class="call-btn">Связаться с менеджером</a>
+    </div>
+  </div>
+
+  <!-- Окно галереи и описания -->
+  <div id="car-modal-bg" onclick="if(event.target.id === 'car-modal-bg') closeCarModal();">
+    <div id="car-modal">
+      <span id="car-close" onclick="closeCarModal()">&times;</span>
+      <h2 id="car-title" style="font-size: 24px; margin-bottom: 6px;"></h2>
+      <div id="car-specs" style="color: #BBBBBB; font-size: 14px;"></div>
+
+      <div id="car-viewer">
+        <button id="prev-btn" class="nav-arrow" onclick="changeSlide(-1)">&#10094;</button>
+        <div id="car-media-box"></div>
+        <button id="next-btn" class="nav-arrow" onclick="changeSlide(1)">&#10095;</button>
+      </div>
+
+      <div id="car-thumbs"></div>
+      <div id="car-desc"></div>
+
+      <div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center;">
+        <div id="car-price" style="font-size: 22px; font-weight: bold;"></div>
+        <a href="tel:+79212000440" class="call-btn" style="margin-top: 0;">Позвонить</a>
+      </div>
     </div>
   </div>
 
@@ -39,11 +241,225 @@
 
   <div class="page-container">
     <h2 class="page-title">Объявления о продаже авто</h2>
-    <div class="empty-box">
-      <p>Автомобили в наличии скоро появятся здесь.</p>
-      <p style="font-size: 14px; margin-top: 10px;">Сейчас машины проходят предпродажную подготовку (подкрашиваем баллончиком и скручиваем... то есть протираем фары).</p>
-    </div>
+    <div id="ads-list"></div>
   </div>
+
+  <script>
+    // из интернета, (помощник, который быстро собирает список пронумерованных фото вида "c5 (2).jpg")
+    function rangeFiles(prefix, from, to, ext) {
+      var arr = [];
+      for (var i = from; i <= to; i++) arr.push(prefix + " (" + i + ")." + ext);
+      return arr;
+    }
+
+    var cars = [
+      {
+        title: "ВАЗ-2108, 1991",
+        specs: "1.5 л (70 л.с., карбюратор), МКПП • Пробег: 280 000 км",
+        price: "135 000 р.",
+        desc: "Трёхдверный хэтчбек начала девяностых с длинными дверями, которые требуют отдельного места на парковке, и классической «низкой» панелью. Двигатель простой и ремонтопригодный: перебирается в любом гараже с помощью одного набора ключей. По кузову есть возрастные следы эксплуатации по низу дверей и аркам, но силовая часть живая, на уверенном ходу.",
+        media: ["8.jpg", "81.jpg", "82.jpg", "83.jpg", "84.jpg", "85.jpg"]
+          .concat(rangeFiles("8", 2, 6, "jpg")).concat(["8(v).MOV"])
+      },
+      {
+        title: "ВАЗ-2109 (серо-голубая), 2001",
+        specs: "1.5 л (70 л.с., карбюратор), МКПП • Пробег: 245 000 км",
+        price: "155 000 р.",
+        desc: "Классическое карбюраторное «зубило» в редком серо-голубом цвете, который отлично скрывает дорожную пыль. Оснащена «высокой» панелью, скрип которой со временем начинаешь воспринимать как родную музыку. Настроена ровно, но утренний ритуал с подсосом — обязательная часть программы. Коробка не вылетает, а проходимость по колее и сугробам лучше, чем у половины современных кроссоверов.",
+        media: ["91.jpg", "92.jpg", "93.jpg", "94.jpg", "96.jpg", "97.jpg", "98.jpg", "99.jfif", "910.jpg", "911.jpg"]
+      },
+      {
+        title: "ВАЗ-21099 (бежевая), 2002",
+        specs: "1.5 л (78 л.с.), МКПП • Пробег: 290 000 км",
+        price: "155 000 р.",
+        desc: "Флагман тольяттинского автопрома девяностых в кузове седан и строгом бежевом цвете. Огромный багажник, куда легко помещается комплект резины и мешок картошки, и при этом в салон не тянет выхлопом, как в хэтчбеках. Ходовая плотная, дорогу держит уверенно.",
+        media: ["99b.jpg"].concat(rangeFiles("99b", 2, 16, "jpg")).concat(["99b(v).MOV"])
+      },
+      {
+        title: "ВАЗ-21099 (синяя), 2004",
+        specs: "1.5 л (78 л.с., инжектор), МКПП • Пробег: 210 000 км",
+        price: "175 000 р.",
+        desc: "Инжекторный седан в приятном синем цвете с классической «высокой» торпедой — никаких танцев с карбюратором в мороз, заводится с пол-оборота. Стаканы и лонжероны целые, печка греет исправно. Сел и поехал без срочных вложений.",
+        media: ["99s.jpg"].concat(rangeFiles("99s", 2, 13, "jpg"))
+      },
+      {
+        title: "Audi A6 (C5), 2000",
+        specs: "2.4 л V6 (165 л.с.), АКПП • Пробег: 412 000 км",
+        price: "380 000 р.",
+        desc: "Оцинкованный кузов, который сопротивляется коррозии лучше большинства современных машин, и тяговитый атмосферный V6. Салон просторный, шумоизоляция на уровне бизнес-класса. Из нюансов — знаменитая алюминиевая многорычажка спереди: пока живая, машина плывёт над дорогой, но любит качественные запчасти.",
+        media: ["c5.jpg"].concat(rangeFiles("c5", 2, 12, "jpg"))
+      },
+      {
+        title: "Ford Focus 2, 2008",
+        specs: "1.6 л (100 л.с.), МКПП • Пробег: 265 000 км",
+        price: "450 000 р.",
+        desc: "Эталонная управляемость в своём классе благодаря задней независимой подвеске. Простой атмосферный мотор 1.6 без фазовращателей спокойно ходит по 350–400 тысяч. Замок капота открывается с ключа под эмблемой Ford — фирменная фишка, к которой быстро привыкаешь.",
+        media: ["fr.jpg"].concat(rangeFiles("fr", 2, 16, "jpg"))
+      },
+      {
+        title: "Mercedes-Benz A-Class (W168), 2003",
+        specs: "1.6 л (102 л.с.), АКПП • Пробег: 230 000 км",
+        price: "310 000 р.",
+        desc: "Компактный городской хэтчбек с конструкцией пола «сэндвич» и неожиданно высокой посадкой. Внутри места больше, чем кажется снаружи, задний ряд легко трансформируется. Главное — не пугать механиков фразой «надо поменять генератор», потому что под капотом всё упаковано максимально плотно.",
+        media: ["mc.jpg"].concat(rangeFiles("mc", 2, 8, "jpg"))
+      },
+      {
+        title: "Mitsubishi Montero Sport, 2002",
+        specs: "3.0 л V6 (177 л.с.), АКПП • Пробег: 340 000 км",
+        price: "540 000 р.",
+        desc: "Американская версия Pajero Sport с надёжным мотором 6G72 и честной рамой. Раздатка Part-Time с жёстко подключаемым передним мостом и понижайкой вытащит из любой грязи. Мотор неприхотлив к бензину, но аппетит у трёхлитрового V6 соответствующий — зато едет везде.",
+        media: ["mt.jpg"]
+          .concat(rangeFiles("mt", 1, 4, "jpg"))
+          .concat(rangeFiles("mt", 5, 11, "JPG"))
+          .concat(rangeFiles("mt", 12, 32, "jpg"))
+      },
+      {
+        title: "Mitsubishi Pajero Sport I, 2006",
+        specs: "3.0 л V6 (170 л.с.), АКПП • Пробег: 295 000 км",
+        price: "690 000 р.",
+        desc: "Настоящий рамный внедорожник с проверенным временем бензиновым V6 3.0 (6G72), который не боится зимних пусков и плохих заправок. Полный привод с понижающей передачей, номер на раме читается, мосты сухие, идеальный аппарат для рыбалки и дальних выездов за город.",
+        media: ["pj.jpg"].concat(rangeFiles("pj", 2, 17, "jpg"))
+      },
+      {
+        title: "BMW X5 (E53), 2004",
+        specs: "3.0 л (231 л.с., M54), АКПП • Пробег: 360 000 км",
+        price: "650 000 р.",
+        desc: "Рестайлинговый E53 с самым удачным в линейке рядным шестицилиндровым мотором M54B30 и полным приводом xDrive. Управляется как легковой седан, на дороге уважают до сих пор. Дверные ручки зимой дёргать аккуратно — фирменная особенность кузова.",
+        media: [
+          "P1030496.JPG", "P1030497.JPG", "P1030498.JPG", "P1030499.JPG",
+          "P1030500.JPG", "P1030501.JPG", "P1030502.JPG", "P1030503.JPG", "P1030504.JPG",
+          "P1030521.JPG", "P1030522.JPG", "P1030523.JPG", "P1030524.JPG", "P1030525.JPG",
+          "P1030526.JPG", "P1030527.JPG", "P1030528.JPG", "P1030529.JPG", "P1030530.JPG",
+          "P1030531.JPG", "P1030532.JPG"
+        ]
+      },
+      {
+        title: "Volvo XC60 I, 2011",
+        specs: "2.4 л дизель D5 (205 л.с.), АКПП • Пробег: 215 000 км",
+        price: "1 150 000 р.",
+        desc: "Шведский кроссовер с легендарным пятицилиндровым дизелем D5 и системой предотвращения столкновений City Safety. Высокий клиренс 230 мм, толстый металл, отличная антикоррозийная стойкость и очень удобные кресла, в которых не устаёт спина в дальней дороге.",
+        media: ["vol.jpg"].concat(rangeFiles("vol", 2, 10, "jpg")).concat(["vol(v).MOV"])
+      },
+      {
+        title: "Lada Vesta SW Cross, 2019",
+        specs: "1.6 л (113 л.с.), вариатор (CVT) • Пробег: 118 000 км",
+        price: "980 000 р.",
+        desc: "Универсал с клиренсом 203 мм и защитным пластиковым обвесом по кругу. Оснащён ресурсным мотором H4M и японским вариатором Jatco — в городских пробках едет максимально плавно, без рывков при переключении. Просторный задний ряд, продуманный багажник и свежее состояние.",
+        media: ["ves.jpg"].concat(rangeFiles("ves", 2, 11, "jpg"))
+      },
+      {
+        title: "Hyundai Sonata IV (EF), 2005",
+        specs: "2.0 л (137 л.с.), МКПП • Пробег: 275 000 км",
+        price: "360 000 р.",
+        desc: "Большой корейский седан с мягкой независимой подвеской, который буквально плывёт по стыкам и заплаткам асфальта. Мотор серии Sirius простой и ресурсный, салон просторный, обслуживание стоит копейки. Комфортный крейсер для спокойной езды.",
+        media: ["son.jpg"].concat(rangeFiles("son", 2, 14, "jpg"))
+      },
+      {
+        title: "Volkswagen Passat B5, 1997",
+        specs: "1.6 л (101 л.с., AHL), МКПП • Пробег: 330 000 км",
+        price: "290 000 р.",
+        desc: "Проверенный временем немецкий седан с полностью оцинкованным кузовом и огромным багажником. Простой восьмиклапанный атмосферник 1.6 без турбины — не для гонок со светофора, зато максимально понятный и дешёвый в содержании.",
+        media: ["pas1.jpg", "pas2.jpg", "pas3.jpg", "pas4.jpg", "pas5.jpg", "pas6.jpg"]
+      },
+      {
+        title: "Land Rover Discovery 3, 2007",
+        specs: "2.7 л дизель TDV6 (190 л.с.), АКПП • Пробег: 285 000 км",
+        price: "820 000 р.",
+        desc: "Британский внедорожник с интегрированной рамой, пневмоподвеской и системой Terrain Response. Огромный салон с «командирской» посадкой. Пневма работает исправно, но телефон профильного сервиса в записной книжке лучше держать — для душевного спокойствия.",
+        media: ["l.jpg", "l (2).jpg"].concat(rangeFiles("l", 4, 12, "jpg"))
+      },
+      {
+        title: "УАЗ-39094 «Фермер», 2013",
+        specs: "2.7 л (112 л.с.), МКПП • Пробег: 310 000 км (по одометру 741 324 км)",
+        price: "Заберите, пожалуйста!",
+        isRed: true,
+        desc: "Уникальный гибрид пятиместной «Буханки» и бортового грузовика: можно отвезти бригаду на объект и заодно закинуть в кузов полтонны дров или стройматериалов. Пониженная передача и мосты позволяют ехать там, где заканчивается даже направление. Угнать его без навыка двойного выжима сцепления невозможно.",
+        media: ["uaz1.jpg", "uaz2.jpg", "uaz3.webm", "uaz4.jpg"]
+      }
+    ];
+
+    var currentCar = null;
+    var currentSlide = 0;
+
+    function isVideo(src) {
+      var low = src.toLowerCase();
+      return low.endsWith(".webm") || low.endsWith(".mp4") || low.endsWith(".mov");
+    }
+
+    function renderAds() {
+      var list = document.getElementById("ads-list");
+      var html = "";
+      for (var i = 0; i < cars.length; i++) {
+        var c = cars[i];
+        var priceClass = c.isRed ? "ad-price red" : "ad-price";
+        html += '<div class="ad-card" onclick="openCarModal(' + i + ')">' +
+          '<img src="' + c.media[0] + '" alt="' + c.title + '" class="ad-photo">' +
+          '<div class="ad-info">' +
+            '<h3>' + c.title + '</h3>' +
+            '<div class="ad-specs">' + c.specs + '</div>' +
+            '<div class="ad-hint">Нажмите на карточку, чтобы открыть все фото (' + c.media.length + ') и описание</div>' +
+          '</div>' +
+          '<div class="ad-right">' +
+            '<div class="' + priceClass + '">' + c.price + '</div>' +
+            '<a href="tel:+79212000440" class="call-btn" onclick="event.stopPropagation();">Позвонить</a>' +
+          '</div>' +
+        '</div>';
+      }
+      list.innerHTML = html;
+    }
+
+    // из интернета, (открывает окно галереи и подставляет данные выбранной машины)
+    function openCarModal(index) {
+      currentCar = cars[index];
+      currentSlide = 0;
+      document.getElementById("car-title").innerHTML = currentCar.title;
+      document.getElementById("car-specs").innerHTML = currentCar.specs;
+      document.getElementById("car-desc").innerHTML = currentCar.desc;
+      var priceEl = document.getElementById("car-price");
+      priceEl.innerHTML = currentCar.price;
+      priceEl.style.color = currentCar.isRed ? "#FF3333" : "#FFFFFF";
+
+      showSlide(0);
+      document.getElementById("car-modal-bg").style.display = "block";
+    }
+
+    function showSlide(idx) {
+      if (!currentCar) return;
+      var total = currentCar.media.length;
+      if (idx < 0) idx = total - 1;
+      if (idx >= total) idx = 0;
+      currentSlide = idx;
+
+      var src = currentCar.media[currentSlide];
+      var box = document.getElementById("car-media-box");
+      if (isVideo(src)) {
+        box.innerHTML = '<video controls autoplay muted playsinline><source src="' + src + '"></video>';
+      } else {
+        box.innerHTML = '<img src="' + src + '" alt="">';
+      }
+
+      var thumbs = document.getElementById("car-thumbs");
+      var tHtml = "";
+      for (var i = 0; i < total; i++) {
+        var active = (i === currentSlide) ? " active" : "";
+        if (isVideo(currentCar.media[i])) {
+          tHtml += '<div class="thumb-item' + active + '" onclick="showSlide(' + i + ')">ВИДЕО</div>';
+        } else {
+          tHtml += '<img src="' + currentCar.media[i] + '" class="thumb-item' + active + '" onclick="showSlide(' + i + ')">';
+        }
+      }
+      thumbs.innerHTML = tHtml;
+    }
+
+    function changeSlide(step) {
+      showSlide(currentSlide + step);
+    }
+
+    function closeCarModal() {
+      document.getElementById("car-modal-bg").style.display = "none";
+      document.getElementById("car-media-box").innerHTML = "";
+    }
+  </script>
 
 </body>
 </html>
